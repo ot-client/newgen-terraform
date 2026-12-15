@@ -15,9 +15,18 @@ locals {
     name => config if config.repository_type == "public"
   }
 
-  # base_name is derived from the "Name" key in var.tags (set per-resource in tfvars)
-  base_name = lookup(var.tags, "Name", "")
+  # Per-repo effective settings — fall back to module-level defaults when not set per-repo
+  effective_repo_settings = {
+    for name, config in local.private_repos : name => {
+      image_tag_mutability = coalesce(config.image_tag_mutability, var.image_tag_mutability)
+      encryption_type      = coalesce(config.encryption_type, var.encryption_type)
+      kms_key_arn          = coalesce(config.kms_key_arn, var.kms_key_arn)
+    }
+  }
 
-  # common_tags strips the "Name" key so each resource can set its own Name tag
-  common_tags = { for k, v in var.tags : k => v if k != "Name" }
+  # Per-repo tags with Name always set to the repo key
+  effective_repo_tags = {
+    for name, config in local.private_repos : name =>
+    merge(coalesce(config.tags, {}), { Name = name })
+  }
 }

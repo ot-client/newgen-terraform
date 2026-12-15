@@ -1,10 +1,14 @@
 variable "repo_details" {
   description = "Map of repository names to their configuration. Supports both private and public repos."
   type = map(object({
-    repository_type          = string           # "private" or "public"
-    max_untagged_image_count = optional(number) # private only
-    max_tagged_image_count   = optional(number) # private only
-    catalog_data = optional(object({            # public only
+    repository_type          = string
+    image_tag_mutability     = optional(string)      # per-repo override: MUTABLE or IMMUTABLE
+    encryption_type          = optional(string)      # per-repo override: AES256 or KMS
+    kms_key_arn              = optional(string)      # per-repo KMS key ARN (only when encryption_type = KMS)
+    tags                     = optional(map(string)) # per-repo tags
+    max_untagged_image_count = optional(number)
+    max_tagged_image_count   = optional(number)
+    catalog_data = optional(object({
       about_text        = optional(string)
       architectures     = optional(list(string))
       description       = optional(string)
@@ -31,10 +35,10 @@ variable "push_and_pull_accounts" {
 }
 
 ##################################
-# Repository Settings
+# Repository Default Settings
 ##################################
 variable "image_tag_mutability" {
-  description = "Tag mutability for private repositories. Must be MUTABLE or IMMUTABLE."
+  description = "Default tag mutability for private repositories. Can be overridden per-repo."
   type        = string
   default     = "IMMUTABLE"
 
@@ -57,7 +61,7 @@ variable "scan_on_push" {
 }
 
 variable "encryption_type" {
-  description = "Encryption type for private repositories. Must be AES256 or KMS."
+  description = "Default encryption type for private repositories. Can be overridden per-repo."
   type        = string
   default     = "AES256"
 
@@ -68,7 +72,7 @@ variable "encryption_type" {
 }
 
 variable "kms_key_arn" {
-  description = "KMS key ARN for private repo encryption. Only used when encryption_type = KMS."
+  description = "Default KMS key ARN. Used when encryption_type = KMS and no per-repo kms_key_arn is set."
   type        = string
   default     = null
 }
@@ -80,10 +84,38 @@ variable "tag_prefix_list" {
 }
 
 ##################################
+# Replication Configuration
+#
+# AWS ECR replication supports (via API/Terraform):
+#   - destinations       : cross-region (same account) and cross-account targets
+#   - repository_filters : PREFIX_MATCH filters to scope which repos are replicated
+#
+# NOT supported via AWS API / Terraform provider (console-only UI features):
+#   - deletion_replication : deleting from source also deletes replicated images
+#   - image_backfill       : replicate existing images to new destinations
+#
+# Max: 10 rules, 100 destinations per rule, 100 filters per rule.
+##################################
+variable "replication_rules" {
+  description = "List of ECR replication rules for cross-region and cross-account replication."
+  type = list(object({
+    destinations = list(object({
+      region      = string # destination AWS region
+      registry_id = string # own account ID for cross-region; target account ID for cross-account
+    }))
+    repository_filters = optional(list(object({
+      filter      = string                    # repository name prefix, e.g. "ecrdev1111/"
+      filter_type = optional(string, "PREFIX_MATCH") # only PREFIX_MATCH is supported by AWS
+    })), [])
+  }))
+  default = []
+}
+
+##################################
 # Tags
 ##################################
 variable "tags" {
-  description = "Additional tags to merge onto all resources. Pass env, app, owner here."
+  description = "Additional tags to merge onto all resources."
   type        = map(string)
   default     = {}
 }
