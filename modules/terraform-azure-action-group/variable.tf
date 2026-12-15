@@ -16,6 +16,12 @@ variable "action_groups" {
   default = {}
 }
 
+variable "enable_delete_lock" {
+  description = "Enable CanNotDelete lock on each action group"
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   description = "Resource tags applied to all action groups"
   type        = map(string)
