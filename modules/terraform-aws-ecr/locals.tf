@@ -20,7 +20,7 @@ locals {
     for name, config in local.private_repos : name => {
       image_tag_mutability = coalesce(config.image_tag_mutability, var.image_tag_mutability)
       encryption_type      = coalesce(config.encryption_type, var.encryption_type)
-      kms_key_arn          = coalesce(config.kms_key_arn, var.kms_key_arn)
+      kms_key_arn          = try(coalesce(config.kms_key_arn, var.kms_key_arn), null)
     }
   }
 
