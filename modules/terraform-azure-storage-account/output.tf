@@ -32,3 +32,14 @@ output "file_shares" {
     }
   }
 }
+
+output "blob_containers" {
+  description = "Map of blob container names with their IDs and access types."
+  value = {
+    for k, v in azurerm_storage_container.container : k => {
+      id                  = v.id
+      name                = v.name
+      container_access_type = v.container_access_type
+    }
+  }
+}
