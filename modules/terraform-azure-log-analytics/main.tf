@@ -7,3 +7,11 @@ resource "azurerm_log_analytics_workspace" "log_analytics" {
 
   tags = var.tags
 }
+
+resource "azurerm_management_lock" "delete_lock" {
+  count      = var.enable_delete_lock ? 1 : 0
+  name       = var.lock_name
+  scope      = azurerm_log_analytics_workspace.log_analytics.id
+  lock_level = "CanNotDelete"
+  notes      = "Protect Log Analytics Workspace from accidental deletion"
+}
