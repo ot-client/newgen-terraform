@@ -13,3 +13,15 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "enable_delete_lock" {
+  description = "Whether to enable a CanNotDelete management lock on the resource group."
+  type        = bool
+  default     = false
+}
+
+variable "lock_name" {
+  description = "Name of the management lock."
+  type        = string
+  default     = "resource-group-delete-lock"
+}
